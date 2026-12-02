@@ -31,6 +31,8 @@ from .const import CONF_CHIP_ID, CONF_DEVICE_NAME, DOMAIN
 from .coordinator import LightinatorCoordinator
 from .extension_coordinator import ExtensionCoordinator
 from .extension_readings import sensor_reading_value
+from .log_service import is_log_service_entry
+from .log_service_entities import async_setup_log_sensors
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lightinator sensor entities."""
+    if is_log_service_entry(entry):
+        await async_setup_log_sensors(
+            hass, entry, hass.data[DOMAIN][entry.entry_id], async_add_entities
+        )
+        return
+
     coordinator: LightinatorCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [LightinatorSensor(coordinator, entry, desc) for desc in SENSORS]

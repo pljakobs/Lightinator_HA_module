@@ -10,5 +10,8 @@
   "integration_type": "hub",
   "iot_class": "local_push",
   "requirements": ["aiohttp>=3.9.0"],
-  "zeroconf": [{"type": "_lightinator-api._tcp.local."}]
+  "zeroconf": [
+    {"type": "_lightinator-api._tcp.local."},
+    {"type": "_lightinator-log._tcp.local."}
+  ]
 }
