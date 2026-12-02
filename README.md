@@ -250,6 +250,44 @@ RGB RAW presets retain their existing formats. The legacy controller-level
 preset selector excludes indexed RAW presets; use the per-light swatch card to
 apply those with an exact profile match.
 
+## Log service integration (crash visibility)
+
+The integration can also connect to a
+[Lightinator Log Service](https://github.com/pljakobs/lightinator-log-service),
+the companion syslog collector and crash decoder. Add it via **Settings →
+Devices & Services → Add Integration → Lightinator → Lightinator Log Service**
+(or accept the mDNS discovery of `_lightinator-log._tcp.local.`).
+
+A log service entry creates:
+
+- **Service device** with diagnostic sensors: service status, tracked
+  controllers (with inventory attributes), and total crashes recorded (with
+  the recent crash list as an attribute).
+- **Per-controller crash entities**, attached to the existing controller
+  device when the log service's device ID or IP matches a configured
+  controller: a **Crashes** sensor (recent crash count; the `crashes`
+  attribute lists ID, timestamp, decode summary, fingerprint, GitHub issue
+  URL and firmware version per crash), a **Last crash** timestamp sensor,
+  and a **Show last crash decode** button.
+- **`esp_rgbww_crash` events** on the Home Assistant bus whenever the log
+  service reports a new crash — use these in automations for notifications.
+- **`esp_rgbww.show_crash_decode` service** that fetches a crash's decoded
+  backtrace and publishes it as a markdown persistent notification
+  (optionally filtered by `crash_id` and/or controller `ip`).
+
+"Click to view a decode" works either by pressing the per-controller button
+(latest crash) or by calling the service with a `crash_id` taken from the
+crash sensor attributes — the backtrace then appears as a persistent
+notification in the HA sidebar, with links to the GitHub issue and the log
+service web UI for the full analysis tooling.
+
+### Running the log service on Home Assistant OS
+
+This repository also ships a Home Assistant add-on definition (top-level
+`lightinator_log_service/` directory plus `repository.yaml`) that runs the
+published log service container directly on HAOS, so no external host is
+required. See [`lightinator_log_service/README.md`](lightinator_log_service/README.md).
+
 ## Controller configuration page
 
 Administrators can open **Lightinator** in the Home Assistant sidebar for a

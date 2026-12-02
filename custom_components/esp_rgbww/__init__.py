@@ -14,9 +14,14 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN, PLATFORMS
+from .const import DOMAIN, LOG_SERVICE_PLATFORMS, PLATFORMS
 from .coordinator import LightinatorCoordinator
 from .extension_coordinator import ExtensionCoordinator
+from .log_service import (
+    LogServiceCoordinator,
+    async_show_crash_decode,
+    is_log_service_entry,
+)
 from .virtual_lights import CHANNELS
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,8 +52,9 @@ def _get_coordinators_for_call(
             _LOGGER.warning("Lightinator service: unknown device_id %s", device_id)
             continue
         for entry_id in device.config_entries:
-            if entry_id in hass.data.get(DOMAIN, {}):
-                coordinators.append(hass.data[DOMAIN][entry_id])
+            candidate = hass.data.get(DOMAIN, {}).get(entry_id)
+            if isinstance(candidate, LightinatorCoordinator):
+                coordinators.append(candidate)
 
     return coordinators
 
@@ -200,8 +206,54 @@ def _register_services(hass: HomeAssistant) -> None:
     )
 
 
+def _register_log_services(hass: HomeAssistant) -> None:
+    """Register log service related services (once per HA instance)."""
+
+    async def handle_show_crash_decode(call: ServiceCall) -> None:
+        """Publish a crash's decoded backtrace as a persistent notification."""
+        await async_show_crash_decode(
+            hass,
+            crash_id=call.data.get("crash_id"),
+            ip=call.data.get("ip"),
+        )
+
+    hass.services.async_register(
+        DOMAIN,
+        "show_crash_decode",
+        handle_show_crash_decode,
+        schema=vol.Schema(
+            {
+                vol.Optional("crash_id"): cv.positive_int,
+                vol.Optional("ip"): cv.string,
+            }
+        ),
+    )
+
+
+async def _async_setup_log_service_entry(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> bool:
+    """Set up a Lightinator Log Service config entry."""
+    session = async_get_clientsession(hass)
+    coordinator = LogServiceCoordinator(hass, entry, session)
+    await coordinator.async_config_entry_first_refresh()
+
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    await hass.config_entries.async_forward_entry_setups(
+        entry, LOG_SERVICE_PLATFORMS
+    )
+
+    if not hass.services.has_service(DOMAIN, "show_crash_decode"):
+        _register_log_services(hass)
+
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Lightinator from a config entry."""
+    if is_log_service_entry(entry):
+        return await _async_setup_log_service_entry(hass, entry)
+
     session = async_get_clientsession(hass)
     coordinator = LightinatorCoordinator(hass, entry, session)
     entry.async_create_background_task(
@@ -234,6 +286,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
+    if is_log_service_entry(entry):
+        unload_ok = await hass.config_entries.async_unload_platforms(
+            entry, LOG_SERVICE_PLATFORMS
+        )
+        if unload_ok:
+            hass.data[DOMAIN].pop(entry.entry_id)
+        return unload_ok
+
     coordinator: LightinatorCoordinator = hass.data[DOMAIN][entry.entry_id]
     await coordinator.async_disconnect_ws()
 

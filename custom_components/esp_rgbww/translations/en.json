@@ -23,11 +23,23 @@
     "connect_wifi": {
       "name": "Connect to Wi-Fi",
       "description": "Connect the selected controller to a Wi-Fi network."
+    },
+    "show_crash_decode": {
+      "name": "Show crash decode",
+      "description": "Publish a decoded crash backtrace from the Lightinator Log Service as a persistent notification."
     }
   },
   "config": {
     "step": {
       "user": {
+        "title": "Lightinator",
+        "description": "What do you want to add?",
+        "menu_options": {
+          "controller": "Lightinator controller",
+          "log_service": "Lightinator Log Service"
+        }
+      },
+      "controller": {
         "title": "Lightinator",
         "description": "Connect to an ESP RGBWW Lightinator device.",
         "data": {
@@ -35,6 +47,17 @@
           "port": "Port",
           "password": "Password (leave empty if not set)"
         }
+      },
+      "log_service": {
+        "title": "Lightinator Log Service",
+        "description": "Connect to a Lightinator Log Service for crash visibility.",
+        "data": {
+          "url": "Service URL"
+        }
+      },
+      "log_service_confirm": {
+        "title": "Discovered Lightinator Log Service",
+        "description": "Found a Lightinator Log Service at `{url}`. Do you want to add it?"
       },
       "zeroconf_confirm": {
         "title": "Discovered Lightinator",
@@ -56,6 +79,13 @@
   },
   "options": {
     "step": {
+      "log_service": {
+        "title": "Lightinator Log Service",
+        "description": "Change the log service URL. The entry is reloaded when the URL changes.",
+        "data": {
+          "url": "Service URL"
+        }
+      },
       "init": {
         "title": "Lightinator settings",
         "menu_options": {
@@ -193,6 +223,7 @@
       "hardware_configuration_failed": "Could not load or apply hardware settings. Check the board, pin assignments and PWM values; reopen Configure if settings changed. See the HA log for details.",
       "confirmation_required": "Confirm the requested change before continuing.",
       "cannot_connect": "Could not read or update the controller configuration.",
+      "unknown": "An unexpected error occurred.",
       "invalid_network": "Check that the static gateway is in the same subnet as the controller IP.",
       "password_required": "Enter an API password before enabling protection.",
       "firmware_api_unavailable": "Could not load firmware choices from the version API. Check the controller's OTA catalog URL and server availability.",
