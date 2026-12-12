@@ -203,3 +203,23 @@ connect_wifi:
       selector:
         text:
           type: password
+
+show_crash_decode:
+  name: Show crash decode
+  description: >
+    Fetch a decoded crash backtrace from the configured Lightinator Log
+    Service and publish it as a persistent notification. Without fields,
+    the most recent crash is shown.
+  fields:
+    crash_id:
+      name: Crash ID
+      description: Crash (log entry) ID as listed in the crash sensors' attributes.
+      selector:
+        number:
+          min: 1
+          mode: box
+    ip:
+      name: Controller IP
+      description: Restrict the lookup to crashes of this controller IP.
+      selector:
+        text:

@@ -16,6 +16,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import CONF_CHIP_ID, CONF_DEVICE_NAME, DOMAIN
 from .coordinator import LightinatorCoordinator
 from .extension_coordinator import ExtensionCoordinator
+from .log_service import is_log_service_entry
+from .log_service_entities import async_setup_log_buttons
 
 # (unique_key, display_name, HTTP endpoint)
 _BUTTONS: list[tuple[str, str, str]] = [
@@ -32,6 +34,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Lightinator button entities."""
+    if is_log_service_entry(entry):
+        await async_setup_log_buttons(
+            hass, entry, hass.data[DOMAIN][entry.entry_id], async_add_entities
+        )
+        return
+
     coordinator: LightinatorCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
